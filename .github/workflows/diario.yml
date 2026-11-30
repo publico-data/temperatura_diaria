@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
   schedule:
    - cron: "0 8 * * *"
  
@@ -25,12 +26,10 @@ jobs:
         with:
           packages: |
             any::tidyverse 
-            any::CopernicusMarine
             any::lubridate
             any::ncdf4
             any::glue
             any::sf
-            any::reticulate
 
       - name: Check out repository
         uses: actions/checkout@v3
@@ -41,10 +40,12 @@ jobs:
       - name: Import data
         run: Rscript temperatura_mar_diaria.R '${{ secrets.C_PWD }}' '${{ secrets.C_USERNAME }}'
 
+      # A pull request runs the download as a test, but doesn't commit
       - name: Commit results
+        if: github.event_name != 'pull_request'
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
           git add --all
-          git commit -am "add data"
+          git commit -am "add data" || echo "No changes to commit"
           git push
